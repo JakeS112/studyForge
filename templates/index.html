@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyForge — AI Study Guide Generator</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+  <div class="noise-overlay" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">StudyForge</span>
+    </div>
+    <nav class="header-nav">
+      <button class="nav-btn" onclick="scrollToSection('input-section')">Generate</button>
+      <button class="nav-btn" onclick="scrollToSection('results-section')">Results</button>
+      <button class="nav-btn history-btn" onclick="toggleHistory()">
+        <span class="history-icon">◷</span> History
+      </button>
+    </nav>
+  </header>
+
+  <!-- ══════════════════════════════════════════════
+       HERO SECTION
+  ══════════════════════════════════════════════ -->
+  <section class="hero">
+    <div class="hero-bg-grid" aria-hidden="true"></div>
+    <div class="hero-content">
+      <div class="hero-badge">100% Local — No API Key Needed</div>
+      <h1 class="hero-title">
+        Turn <span class="accent-text">Any Notes</span> Into a<br/>
+        Complete Study Guide
+      </h1>
+      <p class="hero-subtitle">
+        Upload your files or paste your notes — get summaries, flashcards,
+        quizzes, and key terms in seconds.
+      </p>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-num">5</span><span class="stat-label">Study Sections</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat"><span class="stat-num">10+</span><span class="stat-label">Flashcards</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat"><span class="stat-num">8</span><span class="stat-label">Quiz Questions</span></div>
+      </div>
+      <button class="cta-btn" onclick="scrollToSection('input-section')">
+        Start Studying
+        <span class="btn-arrow">→</span>
+      </button>
+    </div>
+    <!-- Decorative floating cards -->
+    <div class="hero-cards" aria-hidden="true">
+      <div class="float-card fc1">
+        <div class="fc-label">Summary</div>
+        <div class="fc-lines"><span></span><span></span><span class="short"></span></div>
+      </div>
+      <div class="float-card fc2">
+        <div class="fc-label">Flashcard</div>
+        <div class="fc-question">What is photosynthesis?</div>
+      </div>
+      <div class="float-card fc3">
+        <div class="fc-label">Quiz • Q3</div>
+        <div class="fc-options"><span class="opt correct">✓ Correct</span><span class="opt">○ Wrong</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       INPUT SECTION
+  ══════════════════════════════════════════════ -->
+  <section class="input-section" id="input-section">
+    <div class="container">
+
+      <div class="section-header">
+        <h2>Add Your Content</h2>
+        <p>Upload a file or paste your text below</p>
+      </div>
+
+      <!-- Tab Toggle: File Upload vs Text Paste -->
+      <div class="input-tabs">
+        <button class="tab-btn active" id="tab-file" onclick="switchTab('file')">
+          <span>📄</span> Upload File
+        </button>
+        <button class="tab-btn" id="tab-text" onclick="switchTab('text')">
+          <span>✏️</span> Paste Text
+        </button>
+      </div>
+
+      <form id="main-form" enctype="multipart/form-data">
+
+        <!-- ── FILE UPLOAD TAB ── -->
+        <div class="tab-panel active" id="panel-file">
+          <div class="dropzone" id="dropzone"
+               onclick="document.getElementById('file-input').click()"
+               ondragover="handleDragOver(event)"
+               ondragleave="handleDragLeave(event)"
+               ondrop="handleDrop(event)">
+            <div class="dropzone-icon">⬆</div>
+            <div class="dropzone-text">
+              <strong>Click to upload</strong> or drag & drop
+            </div>
+            <div class="dropzone-sub">PDF, DOCX, or TXT files · Max 16 MB</div>
+            <div class="file-chosen" id="file-chosen" style="display:none;">
+              <span class="file-icon">📄</span>
+              <span id="file-name-display"></span>
+              <button type="button" class="remove-file" onclick="removeFile(event)">✕</button>
+            </div>
+          </div>
+          <input type="file" id="file-input" name="file"
+                 accept=".pdf,.docx,.txt" style="display:none;"
+                 onchange="handleFileSelect(event)" />
+        </div>
+
+        <!-- ── TEXT PASTE TAB ── -->
+        <div class="tab-panel" id="panel-text">
+          <div class="textarea-wrapper">
+            <textarea
+              id="text-input"
+              name="text"
+              placeholder="Paste your notes, textbook content, or any text here...&#10;&#10;Tip: More text = better study guide. At least 200 words recommended."
+              maxlength="50000"
+              oninput="updateCharCount()"
+            ></textarea>
+            <div class="char-counter">
+              <span id="char-count">0</span> / 50,000 characters
+              <span class="word-count" id="word-count"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── GENERATE BUTTON ── -->
+        <div class="generate-area">
+          <button type="button" class="generate-btn" id="generate-btn" onclick="generateStudyGuide()">
+            <span class="btn-text">Generate Study Guide</span>
+            <span class="btn-icon">⚡</span>
+          </button>
+          <p class="generate-hint">Generation typically takes 10–20 seconds</p>
+        </div>
+
+      </form>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       LOADING OVERLAY
+  ══════════════════════════════════════════════ -->
+  <div class="loading-overlay" id="loading-overlay" style="display:none;" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner-ring"></div>
+      <div class="loading-title">Processing your content locally…</div>
+      <div class="loading-steps" id="loading-steps">
+        <div class="lstep active" id="lstep-1">📖 Reading your content</div>
+        <div class="lstep" id="lstep-2">🔍 Scoring sentence importance</div>
+        <div class="lstep" id="lstep-3">✍️ Building summary</div>
+        <div class="lstep" id="lstep-4">🃏 Creating flashcards</div>
+        <div class="lstep" id="lstep-5">❓ Generating quiz questions</div>
+        <div class="lstep" id="lstep-6">🔑 Extracting key terms</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       RESULTS SECTION
+  ══════════════════════════════════════════════ -->
+  <section class="results-section" id="results-section" style="display:none;">
+    <div class="container">
+
+      <!-- Results Header -->
+      <div class="results-header">
+        <div>
+          <h2>Your Study Guide</h2>
+          <p class="results-meta" id="results-meta"></p>
+        </div>
+        <div class="results-actions">
+          <button class="action-btn" onclick="downloadStudyGuide()">⬇ Download</button>
+          <button class="action-btn" onclick="saveToHistory()">🔖 Save</button>
+          <button class="action-btn reset-btn" onclick="resetApp()">↺ New Guide</button>
+        </div>
+      </div>
+
+      <!-- Results Navigation Tabs -->
+      <div class="results-tabs">
+        <button class="rtab active" data-tab="summary" onclick="showResultTab('summary')">
+          📋 Summary
+        </button>
+        <button class="rtab" data-tab="concepts" onclick="showResultTab('concepts')">
+          💡 Concepts
+        </button>
+        <button class="rtab" data-tab="flashcards" onclick="showResultTab('flashcards')">
+          🃏 Flashcards
+        </button>
+        <button class="rtab" data-tab="quiz" onclick="showResultTab('quiz')">
+          ❓ Quiz
+        </button>
+        <button class="rtab" data-tab="terms" onclick="showResultTab('terms')">
+          🔑 Key Terms
+        </button>
+      </div>
+
+      <!-- ── SUMMARY PANEL ── -->
+      <div class="result-panel active" id="panel-summary">
+        <div class="result-card">
+          <div class="result-card-header">
+            <h3>📋 Summary</h3>
+            <span class="card-tag">AI Generated</span>
+          </div>
+          <div class="summary-text" id="summary-text"></div>
+        </div>
+      </div>
+
+      <!-- ── CONCEPTS PANEL ── -->
+      <div class="result-panel" id="panel-concepts">
+        <div class="concepts-grid" id="concepts-grid"></div>
+      </div>
+
+      <!-- ── FLASHCARDS PANEL ── -->
+      <div class="result-panel" id="panel-flashcards">
+        <div class="flashcard-controls">
+          <button class="fc-nav-btn" id="fc-prev" onclick="navigateFlashcard(-1)">← Prev</button>
+          <span class="fc-counter" id="fc-counter">1 / 0</span>
+          <button class="fc-nav-btn" id="fc-next" onclick="navigateFlashcard(1)">Next →</button>
+        </div>
+        <div class="flashcard-stage">
+          <div class="flashcard-3d" id="flashcard-3d" onclick="flipCard()">
+            <div class="card-face card-front" id="fc-front">
+              <div class="face-label">Question</div>
+              <div class="face-text" id="fc-front-text"></div>
+              <div class="face-hint">Click to flip</div>
+            </div>
+            <div class="card-face card-back" id="fc-back">
+              <div class="face-label">Answer</div>
+              <div class="face-text" id="fc-back-text"></div>
+              <div class="face-hint">Click to flip</div>
+            </div>
+          </div>
+        </div>
+        <div class="flashcard-all-btn-wrap">
+          <button class="action-btn" onclick="toggleAllFlashcards()">View All Flashcards</button>
+        </div>
+        <div class="all-flashcards" id="all-flashcards" style="display:none;"></div>
+      </div>
+
+      <!-- ── QUIZ PANEL ── -->
+      <div class="result-panel" id="panel-quiz">
+        <div class="quiz-header">
+          <h3>Test Your Knowledge</h3>
+          <p>Answer all questions, then submit for your score.</p>
+        </div>
+        <div class="quiz-questions" id="quiz-questions"></div>
+        <div class="quiz-submit-wrap" id="quiz-submit-wrap">
+          <button class="generate-btn" onclick="submitQuiz()" style="max-width:260px;">
+            <span class="btn-text">Submit Quiz</span>
+            <span class="btn-icon">✓</span>
+          </button>
+        </div>
+        <div class="quiz-results" id="quiz-results" style="display:none;"></div>
+      </div>
+
+      <!-- ── KEY TERMS PANEL ── -->
+      <div class="result-panel" id="panel-terms">
+        <div class="terms-search-wrap">
+          <input class="terms-search" id="terms-search"
+                 type="text" placeholder="Search key terms…"
+                 oninput="filterTerms()" />
+        </div>
+        <div class="terms-grid" id="terms-grid"></div>
+      </div>
+
+    </div><!-- /container -->
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       HISTORY SIDEBAR
+  ══════════════════════════════════════════════ -->
+  <div class="history-overlay" id="history-overlay" onclick="toggleHistory()" style="display:none;"></div>
+  <aside class="history-sidebar" id="history-sidebar">
+    <div class="history-header">
+      <h3>Study History</h3>
+      <button class="close-history" onclick="toggleHistory()">✕</button>
+    </div>
+    <div class="history-list" id="history-list">
+      <div class="history-empty">No saved study guides yet.<br/>Generate one and click 💾 Save!</div>
+    </div>
+    <div class="history-footer">
+      <button class="action-btn" onclick="clearHistory()" style="width:100%;">Clear History</button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════
+       FOOTER
+  ══════════════════════════════════════════════ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="logo-text" style="font-size:1rem;">⬡ StudyForge</span>
+      <span>Built with Flask + Local AI (No API Key)</span>
+    </div>
+  </footer>
+
+  <!-- Load our JavaScript -->
+  <script src="/static/js/script.js"></script>
+
+</body>
+</html>
